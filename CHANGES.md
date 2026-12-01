@@ -1,6 +1,6 @@
 # Unreleased
 
-- The multiplayer features (the Multiplayer screen, chat, `ctrl k` players, trading) now work with Grim Dawn 1.3.1.1 (the October 8 hotfix), together with everything from release 0.5.4.
+- The multiplayer features (the Multiplayer screen, chat, `ctrl k` players, trading) now work with Grim Dawn 1.3.1.2, together with everything from release 0.7.0.
 - The Multiplayer screen now works. Choose Join Multiplayer or Host Multiplayer (`ctrl tab` switches between them), browse the list of games with the arrow keys, hear each game's players, difficulty, expansion, level range, password, hardcore, PvP, loot and ping, and press `enter` on a game to join it. The filters, your Steam friends list, the host settings and the character list are all there too.
   - Joining and hosting have not been tried yet; browsing, the filters, the host settings and switching tabs have.
 - The Multiplayer screen's tabs now work like the tabs in the game's windows: Join Multiplayer and Host Multiplayer sit on one row, and arrowing onto a tab opens it. Internet or LAN is now one choice called network, changed with `left` and `right`, at the top of each tab.
@@ -10,7 +10,6 @@
 - Fix: the message the game shows when it refuses to let you join a game (for example "This game is using an incompatible game mode") is now read, with its Ok button.
 - Chat in multiplayer: chat messages from other players are read as they arrive, with "whisper" or "party" in front when they are not for everyone. `ctrl up` and `ctrl down` go back through the chat messages.
 - New: `ctrl enter` opens the chat box. Type your message (each letter is read, `backspace` reads back what is left), `enter` sends it, `escape` closes the box. `up` and `down` read the chat messages while you type.
-- New key `delete` in the inventory: drops the item you are on to the ground at your feet. `g` or `m` finds it again; an item your loot filter hides needs `o` first.
 - New key `ctrl k` in multiplayer: the other players in the game, with their level, class and whether they are in your party. `space` says where they are, `enter` lists what you can do: invite to party, remove from party, inspect, trade, whisper and ban, whichever the game allows for that player. `ctrl k` used to open the game's own group window, which the mod did not read.
   - Only whisper has been tried, and only alone. Inviting, removing, inspecting, trading and banning need another player and have not been tried. The inspect window is not read yet.
 - The trade window is now read. Tab moves between the other player's offer, your offer, your bags and the Accept and Cancel buttons. `enter` on an item in your bags offers it, `enter` on an item in your offer takes it back, and `enter` on your offer's first line lets you type how many iron bits to offer (`backspace` offers none). Everything the other player does is read as it happens: what they add or take away, their iron bits, and when they accept. `escape` cancels the trade.
@@ -22,6 +21,41 @@
 - Fix: joining a multiplayer game no longer reads the Multiplayer screen and the control you were on just before "loading".
 - Fix: "That shrine is being used by another player" is now read, and so are the game's other messages of that kind: an NPC busy talking with another player, a chest or altar someone else is using, a shrine the host has already restored or that is locked, the experience you get back from your gravestone, messages from the server, and being removed from a party.
   - Not tried in the game yet; most of these need another player.
+# 0.7.0 (2026-11-19)
+
+- Works with Grim Dawn 1.3.1.2. The previous game version is no longer supported.
+- New in the stash: a "materials and components" tab. This is the game's own store for crafting materials and components. It is shared between your characters and crafting already uses it, but until now you could neither see it nor take anything out of it.
+  - Enter on a material or component in your stash tabs now puts it in this store instead of a normal stash tab.
+  - Anything already in there shows up now, even if you never put it there through the mod.
+- New in the stash: `backspace` on one of your items opens a menu of everywhere it can go, including each tab of both stashes.
+- New in the stash: auto sort, as a new actions stop you reach with `tab`.
+- New in the inventory: an actions stop you reach with `tab`. It can swap your weapon set without closing the window, auto sort the open bag, and move all your materials and components to the stash from anywhere.
+- Fix: taking an item out of the stash could say "no room in your bags" when your bags had plenty of room. It happened with any item that wasn't in the tab the game had selected.
+- Fix: pickups could say your inventory was full while other bags were empty. The game refuses them once your first bag is full if that bag is its selected one, and older versions of the mod and `ctrl enter` could leave it selected. Characters in that state are repaired automatically when you play them.
+- Fix: taking something out of the stash in that same state could destroy the item. It now stays in the stash.
+- Removed: `ctrl enter` on a bag tab, and the "secondary" label on bag tabs. It only changed which of your other bags fills first, and on your first bag it caused the pickup bug above. `ctrl enter` still sells part of a stack at a vendor.
+- Fix: the shared stash no longer accepts items the game forbids there, such as soulbound gear. You now hear "that item can't go there" instead of the item moving, or of hearing that the stash is full.
+
+# 0.6.0 (2026-10-26)
+
+- Telegraph cues are more accurate:
+  - New cue "aura": an enemy is wrapping itself in something harmful that moves with it for a few seconds, such as Kilrian's ring of fire. Keep away from the enemy. It has its own on/off row in `t`.
+  - Fire pools, sigils and lightning strikes now say "area" instead of "shot": they land on the spot you were standing on when the enemy started casting, so move off that spot.
+  - Lobbed attacks now say "area" too: things thrown in an arc onto the spot you were standing on, such as the Grand Priest's fireballs, ice bombs, molotovs and acid spit.
+  - Fans of projectiles fired in front of the enemy, such as Condemn, now say "wave" instead of "shot": step sideways out of them.
+  - New cue "frontal": a wide spread of projectiles covering a quarter circle to a half circle in front of the enemy, such as ground spines, chaos barrages and the half-circle novas. Get behind it or well to the side. Anything wider says "ring". It has its own on/off row in `t`.
+  - New cue "beam": a zap that locks on to you, such as an Aether Crystal's. Moving won't dodge it once it starts; getting out of range or out of sight before it does will. It has its own on/off row in `t`.
+  - The sound glossary in the F1 menu now has the area, charge and aura cues.
+- New: enemy projectiles make a sound. Slow ones you can step around, such as fireballs, orbs and deathbolts, tick from where they are while they fly, so you can hear them travel, including the ones that will miss you; one that is going to hit you ticks higher. Something lobbed in an arc, such as a grenade, plays its own landing sound from the spot where it is going to land instead of ticking from the air, and ticks higher when you are inside its blast, so you know which way to step out of it. Fast ones such as crossbow bolts, which arrive too quickly to dodge, tick once, more quietly, from where they were fired, so you know where the shooter is. Your own projectiles and your pets' stay silent.
+  - `ctrl t` has an on/off row and a volume for projectile ticks, and the F1 sound glossary has the tick, the landing sound and their higher versions.
+  - Ground waves tick the same way: a crack, fire wave or shockwave an enemy sends along the ground, such as Voldrak's Groundbreaker, ticks from where it is as it travels, and higher when it is heading at you.
+  - Projectiles fired all at once, such as a ring of ice spikes, tick a moment apart so you can hear how many there are, instead of sounding like one.
+  - This is a first version: in a big fight it can get busy, and the sound and levels will change.
+- New: harmful ground that enemies create, such as a Skeletal Warlock's sigil or a pool of fire left by a fireball, now sounds like the other harmful ground: you hear which way it is, and the warning sound while you stand in it. Before, only harmful ground that is part of the map made a sound.
+- New keys `shift down` and `shift up`: in menus and windows, read the detailed tooltip one line at a time, so you can find one detail without listening to the whole thing. The first press reads the first line; moving to another item starts over from the top.
+- Fix: the README listed `shift up` and `shift down` for jumping between groups in menus; the keys are `ctrl up` and `ctrl down`.
+- New key `delete`: on an item in your bags, drops it on the ground around you, where you can pick it up again like any loot. A whole stack drops together. Items that can't be dropped (soulbound or untradeable) ask whether to destroy them instead, the same as in the game.
+- Fix: capital W, A, S and D can be typed in text boxes, such as the character name. Before, `shift w`, `shift a`, `shift s` and `shift d` typed nothing there.
 
 # 0.5.4 (2026-10-09)
 

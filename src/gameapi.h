@@ -50,7 +50,7 @@ struct HotSlot { unsigned index; std::string name; int type; unsigned skill_id; 
 constexpr unsigned kHotSlotCount = 47;
 std::vector<HotSlot> hotslots();                 // every slot of the displayed set (index = the game's slot index)
 unsigned displayed_skill_set();                  // PlayerHotSlotCtrl::GetDisplayedSkillSetIndex (the active weapon set's)
-bool hotbar_assignable(const void* skill);       // the exe's quickbar-picker filter (exe+0x1e79d0) for a number-bar slot
+bool hotbar_assignable(const void* skill);       // the exe's quickbar-picker filter (exe+0x1e7c50) for a number-bar slot
 HotSlot hotslot(unsigned index);
 HotSlot primary_slot();                          // left mouse
 HotSlot secondary_slot();                        // right mouse
@@ -76,6 +76,7 @@ struct Bag { int index; std::string name; unsigned width, height; std::vector<Ba
 std::vector<Bag> bags();
 int selected_bag();
 bool select_bag(int index);
+void keep_bag_overflow();                        // per tick: never leave bag 1 selected, or a full bag 1 refuses pickups with the others empty
 struct EquipSlot { int loc; std::string label; unsigned item_id; void* item; std::string name; bool component = false; bool augment = false; bool inactive = false; };   // loc = EquipmentCtrlLocation 1..14; inactive = equipped but detached (requirements no longer met)
 bool has_component(const void* item);            // ItemEquipment::HasRelic, after an is-a ItemEquipment check (false for anything else)
 bool has_augment(const void* item);              // ItemEquipment::HasEnchantment, same guard (an augment = the game's "enchantment")
@@ -114,7 +115,9 @@ std::vector<std::string> item_tooltip(const void* item, bool simple, bool detail
 bool item_requirements_met(const void* item);
 // Actions (each is the game's own call; the screens re-snapshot afterwards).
 bool use_item(unsigned id, int source, bool* no_room = nullptr);   // the bag's right-click: equip / drink / read; *no_room = a two-hander's swap does not fit the bags
-bool drop_item(unsigned id);                     // a bag item to the ground: grid removal + ControllerCharacter::SendDropItemRandom
+bool drop_destroys(const void* item);            // soulbound or untradeable: the game destroys it instead of dropping (true when unsure)
+bool drop_item(unsigned id);                     // a bag item to the ground around the player (PlayerInventoryCtrl::RemoveItem + SendDropItemRandom); refuses drop_destroys items
+bool destroy_item(unsigned id);                  // a bag item destroyed (PlayerInventoryCtrl::RemoveItem + SendRemoveItemFromInventory); confirm first
 bool unequip(int loc);                           // EquipmentCtrl::RemoveItem on the slot's item
 bool equip(unsigned id, int loc, bool* no_room = nullptr);   // into one slot (PlaceItem); a two-hander swaps out both hands; *no_room = the displaced item does not fit the bags
 bool pickup_item(unsigned id);                   // ControllerCharacter::PickupItem (the game's pickup command; no range check)
@@ -145,9 +148,18 @@ struct UniqueId { uint8_t b[16] = {}; bool operator==(const UniqueId&) const = d
 struct ShrineUids { std::vector<UniqueId> discovered, restored; };
 ShrineUids shrine_uids();                                // Player::GetDiscoveredShrineUIDs / GetShrineUIDs
 std::vector<Bag> stash_sacks();                          // private stash sacks (index 0..) then transfer sacks (index 100..)
-bool stash_to_bag(int sack_index, unsigned item_id);     // the stash grid's shift-click: to the bag
+bool stash_to_bag(int sack_index, unsigned item_id, bool* no_room = nullptr);   // the stash grid's shift-click: to the bag; *no_room = the game said no room
 bool bag_to_stash(unsigned item_id);                     // the bag's shift-click while the caravan is open
-bool bag_to_stash_any(unsigned item_id, bool shared);    // into the first sack with room (the selected one first)
+enum class StashMove { Moved, NoRoom, NotAllowed };      // NotAllowed: the game refuses this item in the shared stash
+StashMove bag_to_stash_sack(unsigned item_id, bool shared, int sack = -1);   // into one sack, or (-1) the first with room (the selected one first)
+// The Materials and Relics store (docs/stash.md): one count per record, shared between characters, read by crafting.
+bool is_reagent(unsigned item_id);                       // Item::IsReagentCompatible: does the store take this item?
+std::vector<BagItem> reagent_store();                    // what it holds, by name; `id` is the store's item for that record
+bool bag_to_reagents(unsigned item_id);                  // a whole stack in
+bool reagents_to_bag(unsigned store_item_id, bool* no_room = nullptr);   // up to a full stack out
+int deposit_reagents();                                  // the inventory's Move Reagents button: every eligible stack in the bags; returns the count
+bool sort_bag(int index);                                // the inventory's Auto Sort for one bag
+bool sort_stash(bool shared);                            // Auto Sort on every tab of a stash
 const void* stash_sack_vector(bool shared);              // Player::GetPrivateStash / GameEngine::GetPlayerTransfer (mem::vector<InventorySack*>)
 bool buy_stash_sack(bool shared, unsigned cost);         // SubtractMoney + AddSack / AddTransferSack (the exe's buy handler minus its UI)
 // Quickbar layout (47 slots per weapon config): bars 1..4 start at 0, 14, 26, 36; left mouse 10 (config A) / 11
@@ -174,7 +186,7 @@ unsigned masteries_allowed();
 std::vector<unsigned> mastery_ids();             // the masteries the character has
 std::vector<std::string> skill_tooltip(const void* skill);   // GameEngine::GenerateUISkillText, no points / requirements block (pickers)
 // The skills window's tooltip: the same text plus the points / requirements / reclaim lines, from a SkillReasons filled
-// the way the window fills it (exe+0x249440), so "press to add unused skill points" only appears when a point can go in.
+// the way the window fills it (exe+0x2496c0), so "press to add unused skill points" only appears when a point can go in.
 std::vector<std::string> skill_window_tooltip(const void* skill, bool reclaim);
 // The same text with the skill temporarily at `level` (the game's own IncrementSkillLevel(n) / DecrementSkillLevel(n)
 // pair around the call; a level at or below the current one reads as-is). Dev/documentation use only: the increment

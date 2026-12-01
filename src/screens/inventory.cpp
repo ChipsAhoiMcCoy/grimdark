@@ -7,6 +7,7 @@
 #include "app.h"
 #include "core/navigator.h"
 #include "gameapi.h"
+#include "screens/hotbar_manager.h"
 #include "screens/list_picker.h"
 #include "screens/skills.h"
 #include "screens/window_base.h"
@@ -41,39 +42,35 @@ class InventoryScreen : public WindowScreen, public AssignSource {
   }
   std::string focused_label() override { return focused_skill_id() ? std::string(strings::kBasicAttack) : std::string(); }
 
-  void on_tab_changed(int) override { invalidate(); }   // browsing the tabs must NOT move the game's selected bag (below)
-  // Ctrl+Enter on a bag tab: make it the game's SELECTED bag -- the one pickups fall into once bag 1 has no room
-  // (PlayerInventoryCtrl::AddItem, read 2026-08-26: stacks merge in any bag, then bag 1, then the selected bag,
-  // nothing else). A sighted player does this by leaving the window on that bag's tab; we make it explicit.
-  void set_receiving_bag() {
-    // The tab under FOCUS if the cursor is on the tab row (arrowing along it does not select), else the selected tab.
-    int t = tab(), nbags = (int)bags_.value.size();
-    GraphNavigator* nav = app::navigator();
-    std::optional<ControlId> fid = nav ? nav->focused_id() : std::nullopt;
-    if (fid && fid->structural_key().is_string()) {
-      const std::string& k = fid->structural_key().text();
-      if (k.rfind("inventory.tab", 0) == 0) t = std::atoi(k.c_str() + 13);
-    }
-    if (t < 1 || t > nbags) { speech::speak(strings::kNotABag, true); return; }
-    bool ok = gameapi::select_bag(t - 1);
-    MessageBuilder m; m.fragment(std::format("{} {}", strings::kBag, t)).list_item().fragment(ok ? strings::kSecondaryBag : strings::kCannot);
-    speech::speak(m.build(), true);
-    invalidate();
-  }
+  // Browsing must NOT move the game's selected bag: selecting bag 1 turns off pickups' overflow (gameapi::keep_bag_overflow).
+  void on_tab_changed(int) override { invalidate(); }
   void on_focus() override { invalidate(); WindowScreen::on_focus(); }
-  // Delete on a bag item: drop it on the ground at your feet (the game's own drop; G or M picks it back up). The
-  // whole stack goes, as when the game drops the cursor's item. Equipment rows refuse: unequip first.
+  // Delete on a bag item: drop it on the ground around the player, as the game's release of a held item over the
+  // world does. A soulbound or untradeable item is never dropped there; the game asks to destroy it, so do we.
   void drop_focused() {
     GraphNavigator* nav = app::navigator();
     std::optional<ControlId> fid = nav ? nav->focused_id() : std::nullopt;
-    if (!fid || !fid->structural_key().is_string() || fid->structural_key().text().rfind("inventory.item", 0) != 0) { speech::speak(strings::kCannot, true); return; }
-    unsigned id = (unsigned)std::strtoul(fid->structural_key().text().c_str() + 14, nullptr, 10);
-    std::string label = item_label(id);
-    for (const gameapi::Bag& bag : gameapi::bags()) for (const gameapi::BagItem& it : bag.items) if (it.id == id) label = item_label(it);   // with its stack
-    bool ok = gameapi::drop_item(id);
-    MessageBuilder m; m.fragment(ok ? strings::kDropped : strings::kCannot).fragment(ok ? label : std::string());
-    speech::speak(m.build(), true);
-    invalidate();
+    unsigned id = 0;
+    if (fid && fid->structural_key().is_string()) {
+      const std::string& k = fid->structural_key().text();
+      if (k.rfind("inventory.item", 0) == 0) id = (unsigned)std::strtoul(k.c_str() + 14, nullptr, 10);
+    }
+    void* p = id ? gameapi::object_by_id(id) : nullptr;
+    if (!p) { speech::speak(strings::kNotAnItem, true); return; }
+    std::string name = gameapi::item_name(p);
+    if (!gameapi::drop_destroys(p)) {
+      MessageBuilder m; m.fragment(name).list_item().fragment(gameapi::drop_item(id) ? strings::kDropped : strings::kCannot);
+      speech::speak(m.build(), true);
+      invalidate();
+      return;
+    }
+    MessageBuilder t; t.fragment(name).list_item().fragment(strings::kCantDropDestroy);
+    open_picker(t.build(), {{0, std::string(strings::kNo), {}}, {1, std::string(strings::kYes), {}}}, [this, id, name](unsigned pick) {
+      if (pick != 1) return;
+      MessageBuilder m; m.fragment(name).list_item().fragment(gameapi::destroy_item(id) ? strings::kDestroyed : strings::kCannot);
+      speech::speak(m.build(), true);
+      invalidate();
+    });
   }
 
   void build(GraphBuilder& b) override {
@@ -81,19 +78,36 @@ class InventoryScreen : public WindowScreen, public AssignSource {
     std::vector<std::string> labels{std::string(strings::kEquipment)};
     for (const gameapi::Bag& bag : bags) labels.push_back(bag.name.empty() ? std::format("{} {}", strings::kBag, bag.index + 1) : bag.name);   // labels stay stable: the tab is re-found by label
     labels.push_back(std::string(strings::kStats));
-    // The tab strip says which bag is the secondary one (the game's selected bag: pickups overflow there once bag 1
-    // is full; bag 1 itself is always tried first). Ctrl+Enter on a bag tab moves it (set_receiving_bag).
-    std::vector<std::string> values(labels.size());
-    int secondary = gameapi::selected_bag();
-    if (bags.size() > 1 && secondary > 0 && secondary < (int)bags.size()) values[(size_t)secondary + 1] = std::string(strings::kSecondaryBag);
-    add_tabs(b, labels, values);
+    add_tabs(b, labels);
     int t = tab();
     if (t == 0) build_equipment(b);
     else if (t >= 1 && t <= (int)bags.size()) build_bag(b, bags[(size_t)t - 1]);
     else build_sheet(b);
+    build_actions(b, t >= 1 && t <= (int)bags.size() ? t - 1 : -1);
   }
+  // The world's tick is not running under a window: the swap's deferred announcement needs its tick here.
+  void on_update() override { WindowScreen::on_update(); weapon_swap_tick(); }
 
  private:
+  // The window's buttons, as a Tab stop. `bag` = the open bag's index, -1 on the other tabs (nothing to sort there).
+  void build_actions(GraphBuilder& b, int bag) {
+    b.begin_stop("actions");
+    b.push_context(strings::kActions, strings::kList);
+    b.add_item(ControlId::structural("inventory.action.swap"), row_item(std::string(strings::kSwapWeapons), {}, [this] { swap_weapons(); invalidate(); }));
+    if (bag >= 0)
+      b.add_item(ControlId::structural("inventory.action.sort"), row_item(std::string(strings::kAutoSortBag), {}, [this, bag] {
+        speech::speak(gameapi::sort_bag(bag) ? strings::kSorted : strings::kCannot, true);
+        invalidate();
+      }));
+    b.add_item(ControlId::structural("inventory.action.reagents"), row_item(std::string(strings::kMoveReagents), {}, [this] {
+      int n = gameapi::deposit_reagents();
+      if (n == 0) { speech::speak(strings::kNothingToMove, true); return; }
+      MessageBuilder m; m.fragment(std::to_string(n)).fragment(strings::kStacksMoved);
+      speech::speak(m.build(), true);
+      invalidate();
+    }));
+    b.pop_context();
+  }
   void invalidate() { bags_.invalidate(); equipment_.invalidate(); sheet_.invalidate(); }
   // Activating a component in a bag opens the attach picker: every item (across bags + equipped) it fits,
   // from the game's own Player::GetCompatibleItems. Picking one attaches + consumes the component (no
@@ -214,13 +228,9 @@ class InventoryScreen : public WindowScreen, public AssignSource {
   Snapshot<std::vector<gameapi::Stat>> sheet_;
 };
 
-void set_receiving_bag_focused() {
+void drop_focused() {
   InventoryScreen* s = dynamic_cast<InventoryScreen*>(app::screens().current());
-  if (s) s->set_receiving_bag();   // a Windows-category chord (Ctrl+Enter): silent in the other windows
-}
-void drop_focused_item() {
-  InventoryScreen* s = dynamic_cast<InventoryScreen*>(app::screens().current());
-  if (s) s->drop_focused();   // a Windows-category key (Delete): silent in the other windows
+  if (s) s->drop_focused();   // a Windows-category key: silent in the other windows
 }
 std::unique_ptr<Screen> make_inventory() { return std::make_unique<InventoryScreen>(); }
 }  // namespace gd::screens

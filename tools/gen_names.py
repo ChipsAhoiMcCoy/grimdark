@@ -414,6 +414,10 @@ ENTRIES = [
     # the portrait menu's Whisper: GameEvent 8 {int type, u16string name} -> the chat window's listener (exe+0x1612e0)
     # opens the box with "/w <name> " typed
     ("EventManager_Get", "Engine", r"GAME::Singleton<class GAME::EventManager>::Get\(void\)"),
+    # The game's drop-to-world gate (CursorHandlerItemMove::ActivateWorld, Game.dll+0x1845f0): a soulbound or
+    # untradeable item is not dropped but destroyed after a confirm dialog (SendRemoveItemFromInventory).
+    ("Item_IsSoulbound", "Game", r"GAME::Item::IsSoulbound\("),
+    ("Item_IsUntradeable", "Game", r"GAME::Item::IsUntradeable\("),
     ("Item_GetUIDisplayText", "Game", r"GAME::Item::GetUIDisplayText\("),
     ("Item_GetSimpleUIDisplayText", "Game", r"GAME::Item::GetSimpleUIDisplayText\("),
     ("Item_GetStackSize", "Game", r"GAME::Item::GetStackSize\(void\)"),
@@ -704,6 +708,17 @@ ENTRIES = [
     ("GameEngine_RemoveItemFromTransfer", "Game", r"GAME::GameEngine::RemoveItemFromTransfer\(unsigned int\)"),
     ("GameEngine_GetSelectedTransferSackNumber", "Game", r"GAME::GameEngine::GetSelectedTransferSackNumber\("),
     ("GameEngine_IsTransferOpen", "Game", r"GAME::GameEngine::IsTransferOpen\("),
+    # the Materials and Relics store + the sort buttons (docs/stash.md)
+    ("InventorySack_RemoveItem", "Game", r"GAME::InventorySack::RemoveItem\(unsigned int\)"),
+    ("InventorySack_Sort", "Game", r"GAME::InventorySack::Sort\(unsigned int\)"),
+    ("InvCtrl_SortPrimarySack", "Game", r"GAME::PlayerInventoryCtrl::SortPrimarySack\("),
+    ("InvCtrl_SortSecondarySack", "Game", r"GAME::PlayerInventoryCtrl::SortSecondarySack\("),
+    ("InvCtrl_DepositReagents", "Game", r"GAME::PlayerInventoryCtrl::DepositReagents\("),
+    ("GameEngine_AddItemToReagents", "Game", r"GAME::GameEngine::AddItemToReagents\(unsigned int\)"),
+    ("GameEngine_TakeItemFromReagents", "Game", r"GAME::GameEngine::TakeItemFromReagents\(unsigned int,int\)"),
+    ("GameEngine_GetPlayerReagents", "Game", r"GAME::GameEngine::GetPlayerReagents\(void\)"),
+    ("GameEngine_SaveReagents", "Game", r"GAME::GameEngine::SaveReagents\(void\)"),
+    ("Item_IsReagentCompatible", "Game", r"GAME::Item::IsReagentCompatible\(void\)"),
     # Lua (dev probe): the engine's LuaManager sits at gEngine+0x68 (GameEngine::PostLuaInitialize)
     ("gEngine", "Engine", r"^class GAME::Engine \* __ptr64 __ptr64 GAME::gEngine$"),
     # Painted damage sectors (docs/hazards.md): the tick's own lookup chain, Level -> layers -> UniqueId -> SectorData
@@ -725,6 +740,15 @@ ENTRIES = [
     ("Character_RequestAttack", "Game", r"^public: void __cdecl GAME::Character::RequestAttack\(unsigned int,unsigned int\)"),
     ("Character_RequestMove", "Game", r"^public: void __cdecl GAME::Character::RequestMove\(unsigned int,class GAME::WorldVec3 const"),
     ("ControllerPlayer_ReleasePet", "Game", r"GAME::ControllerPlayer::ReleasePet\("),
+    # projectiles in flight (dev recon, src/projectiles.cpp)
+    ("ProjectileBase_GetStaticClassInfo", "Game", r"GAME::ProjectileBase::GetStaticClassInfo\(void\)"),
+    ("ProjectileBase_GetTotalSpeed", "Game", r"GAME::ProjectileBase::GetTotalSpeed\(void\)"),
+    ("ProjectileBase_GetHitTime", "Game", r"GAME::ProjectileBase::GetHitTime\(void\)"),
+    ("ProjectileBase_GetMissTime", "Game", r"GAME::ProjectileBase::GetMissTime\(void\)"),
+    ("Entity_GetOwner", "Engine", r"GAME::Entity::GetOwner\(void\)"),
+    ("ProjectileBase_GetDistance", "Game", r"GAME::ProjectileBase::GetDistance\(void\)"),
+    ("ProjectileBase_GetLaunchAngle", "Game", r"GAME::ProjectileBase::GetLaunchAngle\(void\)"),
+    ("ProjectileAreaEffect_GetStaticClassInfo", "Game", r"GAME::ProjectileAreaEffect::GetStaticClassInfo\(void\)"),
 
 ]
 tables = {}

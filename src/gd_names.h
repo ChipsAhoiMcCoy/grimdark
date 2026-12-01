@@ -1120,6 +1120,12 @@ inline constexpr const char* GameEngine_BanPlayer = "?BanPlayer@GameEngine@GAME@
 // public: static class GAME::EventManager * __ptr64 __cdecl GAME::Singleton<class GAME::EventManager>::Get(void)
 inline constexpr const char* EventManager_Get_DLL = "Engine.dll";
 inline constexpr const char* EventManager_Get = "?Get@?$Singleton@VEventManager@GAME@@@GAME@@SAPEAVEventManager@2@XZ";
+// public: bool const __cdecl GAME::Item::IsSoulbound(void)const __ptr64
+inline constexpr const char* Item_IsSoulbound_DLL = "Game.dll";
+inline constexpr const char* Item_IsSoulbound = "?IsSoulbound@Item@GAME@@QEBA?B_NXZ";
+// public: bool const __cdecl GAME::Item::IsUntradeable(void)const __ptr64
+inline constexpr const char* Item_IsUntradeable_DLL = "Game.dll";
+inline constexpr const char* Item_IsUntradeable = "?IsUntradeable@Item@GAME@@QEBA?B_NXZ";
 // public: virtual void __cdecl GAME::Item::GetUIDisplayText(class GAME::Character const * __ptr64,class mem::vector<struct GAME::GameTextLine> & __ptr64,bool)const __ptr64
 inline constexpr const char* Item_GetUIDisplayText_DLL = "Game.dll";
 inline constexpr const char* Item_GetUIDisplayText = "?GetUIDisplayText@Item@GAME@@UEBAXPEBVCharacter@2@AEAV?$vector@UGameTextLine@GAME@@@mem@@_N@Z";
@@ -1885,6 +1891,36 @@ inline constexpr const char* GameEngine_GetSelectedTransferSackNumber = "?GetSel
 // public: bool __cdecl GAME::GameEngine::IsTransferOpen(void)const __ptr64
 inline constexpr const char* GameEngine_IsTransferOpen_DLL = "Game.dll";
 inline constexpr const char* GameEngine_IsTransferOpen = "?IsTransferOpen@GameEngine@GAME@@QEBA_NXZ";
+// public: bool __cdecl GAME::InventorySack::RemoveItem(unsigned int) __ptr64
+inline constexpr const char* InventorySack_RemoveItem_DLL = "Game.dll";
+inline constexpr const char* InventorySack_RemoveItem = "?RemoveItem@InventorySack@GAME@@QEAA_NI@Z";
+// public: bool __cdecl GAME::InventorySack::Sort(unsigned int) __ptr64
+inline constexpr const char* InventorySack_Sort_DLL = "Game.dll";
+inline constexpr const char* InventorySack_Sort = "?Sort@InventorySack@GAME@@QEAA_NI@Z";
+// public: void __cdecl GAME::PlayerInventoryCtrl::SortPrimarySack(unsigned int) __ptr64
+inline constexpr const char* InvCtrl_SortPrimarySack_DLL = "Game.dll";
+inline constexpr const char* InvCtrl_SortPrimarySack = "?SortPrimarySack@PlayerInventoryCtrl@GAME@@QEAAXI@Z";
+// public: void __cdecl GAME::PlayerInventoryCtrl::SortSecondarySack(unsigned int) __ptr64
+inline constexpr const char* InvCtrl_SortSecondarySack_DLL = "Game.dll";
+inline constexpr const char* InvCtrl_SortSecondarySack = "?SortSecondarySack@PlayerInventoryCtrl@GAME@@QEAAXI@Z";
+// public: void __cdecl GAME::PlayerInventoryCtrl::DepositReagents(void) __ptr64
+inline constexpr const char* InvCtrl_DepositReagents_DLL = "Game.dll";
+inline constexpr const char* InvCtrl_DepositReagents = "?DepositReagents@PlayerInventoryCtrl@GAME@@QEAAXXZ";
+// public: bool __cdecl GAME::GameEngine::AddItemToReagents(unsigned int) __ptr64
+inline constexpr const char* GameEngine_AddItemToReagents_DLL = "Game.dll";
+inline constexpr const char* GameEngine_AddItemToReagents = "?AddItemToReagents@GameEngine@GAME@@QEAA_NI@Z";
+// public: int __cdecl GAME::GameEngine::TakeItemFromReagents(unsigned int,int) __ptr64
+inline constexpr const char* GameEngine_TakeItemFromReagents_DLL = "Game.dll";
+inline constexpr const char* GameEngine_TakeItemFromReagents = "?TakeItemFromReagents@GameEngine@GAME@@QEAAHIH@Z";
+// public: class mem::map<class std::basic_string<char,struct std::char_traits<char>,class std::allocator<char> >,struct GAME::ReagentData> const & __ptr64 __cdecl GAME::GameEngine::GetPlayerReagents(void)const __ptr64
+inline constexpr const char* GameEngine_GetPlayerReagents_DLL = "Game.dll";
+inline constexpr const char* GameEngine_GetPlayerReagents = "?GetPlayerReagents@GameEngine@GAME@@QEBAAEBV?$map@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@UReagentData@GAME@@@mem@@XZ";
+// public: void __cdecl GAME::GameEngine::SaveReagents(void) __ptr64
+inline constexpr const char* GameEngine_SaveReagents_DLL = "Game.dll";
+inline constexpr const char* GameEngine_SaveReagents = "?SaveReagents@GameEngine@GAME@@QEAAXXZ";
+// public: bool __cdecl GAME::Item::IsReagentCompatible(void)const __ptr64
+inline constexpr const char* Item_IsReagentCompatible_DLL = "Game.dll";
+inline constexpr const char* Item_IsReagentCompatible = "?IsReagentCompatible@Item@GAME@@QEBA_NXZ";
 // class GAME::Engine * __ptr64 __ptr64 GAME::gEngine
 inline constexpr const char* gEngine_DLL = "Engine.dll";
 inline constexpr const char* gEngine = "?gEngine@GAME@@3PEAVEngine@1@EA";
@@ -1936,4 +1972,28 @@ inline constexpr const char* Character_RequestMove = "?RequestMove@Character@GAM
 // public: virtual bool __cdecl GAME::ControllerPlayer::ReleasePet(unsigned int,bool) __ptr64
 inline constexpr const char* ControllerPlayer_ReleasePet_DLL = "Game.dll";
 inline constexpr const char* ControllerPlayer_ReleasePet = "?ReleasePet@ControllerPlayer@GAME@@UEAA_NI_N@Z";
+// public: static class GAME::RTTI_ClassInfo const & __ptr64 __cdecl GAME::ProjectileBase::GetStaticClassInfo(void)
+inline constexpr const char* ProjectileBase_GetStaticClassInfo_DLL = "Game.dll";
+inline constexpr const char* ProjectileBase_GetStaticClassInfo = "?GetStaticClassInfo@ProjectileBase@GAME@@SAAEBVRTTI_ClassInfo@2@XZ";
+// public: float __cdecl GAME::ProjectileBase::GetTotalSpeed(void) __ptr64
+inline constexpr const char* ProjectileBase_GetTotalSpeed_DLL = "Game.dll";
+inline constexpr const char* ProjectileBase_GetTotalSpeed = "?GetTotalSpeed@ProjectileBase@GAME@@QEAAMXZ";
+// public: virtual float const __cdecl GAME::ProjectileBase::GetHitTime(void)const __ptr64
+inline constexpr const char* ProjectileBase_GetHitTime_DLL = "Game.dll";
+inline constexpr const char* ProjectileBase_GetHitTime = "?GetHitTime@ProjectileBase@GAME@@UEBA?BMXZ";
+// public: virtual float const __cdecl GAME::ProjectileBase::GetMissTime(void)const __ptr64
+inline constexpr const char* ProjectileBase_GetMissTime_DLL = "Game.dll";
+inline constexpr const char* ProjectileBase_GetMissTime = "?GetMissTime@ProjectileBase@GAME@@UEBA?BMXZ";
+// public: unsigned int __cdecl GAME::Entity::GetOwner(void)const __ptr64
+inline constexpr const char* Entity_GetOwner_DLL = "Engine.dll";
+inline constexpr const char* Entity_GetOwner = "?GetOwner@Entity@GAME@@QEBAIXZ";
+// public: virtual float const __cdecl GAME::ProjectileBase::GetDistance(void)const __ptr64
+inline constexpr const char* ProjectileBase_GetDistance_DLL = "Game.dll";
+inline constexpr const char* ProjectileBase_GetDistance = "?GetDistance@ProjectileBase@GAME@@UEBA?BMXZ";
+// public: virtual float const __cdecl GAME::ProjectileBase::GetLaunchAngle(void)const __ptr64
+inline constexpr const char* ProjectileBase_GetLaunchAngle_DLL = "Game.dll";
+inline constexpr const char* ProjectileBase_GetLaunchAngle = "?GetLaunchAngle@ProjectileBase@GAME@@UEBA?BMXZ";
+// public: static class GAME::RTTI_ClassInfo const & __ptr64 __cdecl GAME::ProjectileAreaEffect::GetStaticClassInfo(void)
+inline constexpr const char* ProjectileAreaEffect_GetStaticClassInfo_DLL = "Game.dll";
+inline constexpr const char* ProjectileAreaEffect_GetStaticClassInfo = "?GetStaticClassInfo@ProjectileAreaEffect@GAME@@SAAEBVRTTI_ClassInfo@2@XZ";
 }  // namespace gd::names

@@ -439,7 +439,7 @@ void load_api() {
 
 void* player() { return g_game_engine && g_api.GetMainPlayer ? g_api.GetMainPlayer(g_game_engine) : nullptr; }
 
-// Layouts measured 2026-08-21 (see CLAUDE.md): WorldCoords = Region* (8) + origin Vec3 (12) + 3x3 axes;
+// Layouts measured 2026-08-21 (see AGENTS.md): WorldCoords = Region* (8) + origin Vec3 (12) + 3x3 axes;
 // Coords = 3x3 axes then origin (offset 36); WorldVec3 = Region* + Vec3.
 constexpr size_t kWorldCoordsOriginOffset = 8;
 constexpr size_t kCoordsOriginOffset = 36;
@@ -720,7 +720,7 @@ static void* region_containing_xz(void* from, float wx, float wz);   // defined 
 // rate * max life straight through CombatManager::ApplyDamage -- no resistance (Aether Act3 Boss 0.12, Aether01
 // 0.15, Aether02 0.30, poisons 0.02..0.20). This is that lookup, for any world point: region containing the
 // point -> its Level -> SectorLayers -> UniqueId at (x, z) -> SectorData (+0x58 rate, +0x5c type). Cheap (pointer
-// hops), no caching. Region+0x68 = Level (CLAUDE.md). SEH-guarded: an unloaded chunk has no layers.
+// hops), no caching. Region+0x68 = Level (AGENTS.md). SEH-guarded: an unloaded chunk has no layers.
 namespace {
 constexpr int kDamageLayer = 7;
 constexpr size_t kRegionLevelOffset = 0x68;
@@ -747,7 +747,18 @@ HazardHit seh_hazard(void* region, int rx, int rz) {
   return h;
 }
 }  // namespace
+namespace { std::vector<GroundZone> g_ground_zones; }   // game thread only
+void set_ground_zones(std::vector<GroundZone> zones) { g_ground_zones = std::move(zones); }
+
 bool hazard_at(const Vec3& world_point, float* rate, int* type) {
+  for (const GroundZone& z : g_ground_zones) {
+    float dx = world_point.x - z.centre.x, dz = world_point.z - z.centre.z;
+    if (dx * dx + dz * dz <= z.radius * z.radius && std::fabs(world_point.y - z.centre.y) < 3.0f) {
+      if (rate) *rate = 0;
+      if (type) *type = kGroundZoneType;
+      return true;
+    }
+  }
   if (!g_api.Level_GetSectorLayers || !g_api.SectorLayers_GetTargetId || !g_api.SectorDataManager_GetSectorData || !g_api.Region_GetOffsetFromWorld) return false;
   void* p = player();
   void* region = p && g_api.Entity_GetRegion ? g_api.Entity_GetRegion(p) : nullptr;
@@ -1400,7 +1411,7 @@ float free_distance_ray(float dir_x, float dir_z, float lateral, float max_dist,
 // leaves the shape. h0 = 1.5 is the rectangle half-width the DC corner case established (a slide 1.2 u sideways
 // round a corner is still "this way").
 namespace {
-constexpr float kWasdLookAhead = 1.25f;    // exe+0x2c69f [exe+0x31e9e4]
+constexpr float kWasdLookAhead = 1.25f;    // exe+0x2c69f [exe+0x31fa94]
 constexpr float kPlayerSnapRadius = 10.0f; // Game+0x7771bc
 constexpr float kDetourMinLen = 15.0f;     // Game+0x7771c8
 constexpr size_t kPlayerDetourRatioOffset = 0x4bf0;   // Player::FindPath reads it (Game+0x3ba3dc)
@@ -1993,6 +2004,27 @@ bool project(void* entity, float& x, float& y) {
   return true;
 }
 }  // namespace
+std::vector<void*> entities_near(float radius) {
+  std::vector<void*> out;
+  Buf base; void* region = nullptr;
+  if (!g_api.Region_GetEntitiesInSphere || !player_world_vec(base, &region)) return out;
+  // One game-allocated vector reused across calls (the find_path_corridor pattern): the query APPENDS, so reset its
+  // size to 0 and keep the capacity. A fresh vector per call leaks its storage every frame.
+  static MemVec vec{};
+  MemVec* v = &vec;
+  v->end = v->begin;
+  const Vec3* rp = g_api.WorldVec3_GetRegionPosition(&base);
+  struct { Vec3 c; float r; } sphere{*rp, radius};
+  g_api.Region_GetEntitiesInSphere(region, v, &sphere, false, 0);
+  if (!(v->begin && v->end && (uintptr_t)v->end > (uintptr_t)v->begin && (uintptr_t)v->end - (uintptr_t)v->begin < (1u << 20))) return out;
+  size_t n = (size_t)((char*)v->end - (char*)v->begin) / sizeof(void*);
+  out.reserve(n);
+  for (size_t i = 0; i < n && i < 4096; ++i) {
+    void* e; memcpy(&e, (char*)v->begin + i * sizeof(void*), sizeof e);
+    if (e) out.push_back(e);
+  }
+  return out;
+}
 
 // Camera line of sight to an entity, the sighted player's own primitive (static RE of the exe's cursor pick at
 // exe+0x30c49, 2026-08-25): the ray the camera sends through the entity's screen point

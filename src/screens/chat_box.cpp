@@ -1,5 +1,5 @@
 // The chat box while it is open for typing (Ctrl+Enter in the world, or the players overlay's Whisper). The game's
-// own edit box has the keyboard: every key passes through to it -- Enter sends (the game's submit, exe+0x162c90),
+// own edit box has the keyboard: every key passes through to it -- Enter sends (the game's submit, exe+0x162f00),
 // Escape closes -- except Up / Down, which review the chat history (src/chat.cpp) without leaving the box. Typed
 // characters are echoed and Backspace reads back what is left, as in the menus' edit fields (screens/edit_field.h).
 #include "screens/chat_box.h"
@@ -37,7 +37,7 @@ class ChatScreen : public Screen {
   bool exclusive() const override { return true; }
   bool captures_raw_input() const override { return true; }   // no navigation, no type-ahead: the keys are the box's
   bool owns_keyboard() const override { return true; }
-  bool passes_key(int code) const override { return code != kUp && code != kDown; }
+  bool passes_key(int code, bool, bool, bool) const override { return code != kUp && code != kDown; }
   bool allows_typeahead() const override { return false; }
   std::vector<InputCategory> input_categories() const override { return {}; }
   void on_focus() override {

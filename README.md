@@ -18,9 +18,9 @@ get what you get; hopefully you have fun, but it might also explode on you in wa
 
 ## What you need
 
-- Grim Dawn **v1.3.0.8, 64-bit, Steam build**. The mod reaches into the game's private UI objects by code layout; any
+- Grim Dawn **v1.3.1.2, 64-bit, Steam build**. The mod reaches into the game's private UI objects by code layout; any
   other build (a GOG build, a Steam patch) gets one spoken line -- "unsupported game build, exe timestamp <hex>,
-  supported 1.3.0.8 Steam, the mod is off" -- and the mod installs nothing. Report that timestamp when you ask about a
+  supported 1.3.1.2 Steam, the mod is off" -- and the mod installs nothing. Report that timestamp when you ask about a
   new build. Any install path works; the launcher asks Steam where the game is (see Setup).
 - Windows 10/11 x64.
 - A screen reader (NVDA, JAWS, or any that prism supports). Menu and window text goes to the screen reader.
@@ -44,6 +44,16 @@ the key hooks will be dropped.  This manifests as capslock/insert not working as
 APIs in very odd ways, the net effect of which is to break the JAWS / NVDA key. The mod fixes this, but only when it is
 injected at launch by our launcher.  If you make this mistake, close the game, restart your screen reader, and go
 through the launcher.
+
+The one exception is a new install of the game. If Steam has never started Grim Dawn on this computer, running
+Grimdark gives a Windows error: "The code execution cannot proceed because VCOMP120.DLL was not found". Steam installs
+that file the first time it starts the game. To fix it:
+
+1. Start Grim Dawn from Steam.
+2. Once the game opens, close it with alt F4.
+3. Restart your screen reader, to get its keys back.
+
+Then run Grimdark as normal. You only need to do this once.
 
 Download `GrimdarkInstaller.exe` from the newest release on GitHub and run it. Install lists the released versions
 newest first and, last, "latest successful CI build", which is the untested build of the current source and is there for
@@ -74,7 +84,7 @@ like that (the game, not the accessibility features).  The mod mainly does a few
 - Makes the menus speak.
 - Adds sonar and wall tones (not really optional).
 - Telegraphs enemy attacks: as an enemy starts an attack, a short word says its shape (swing, stomp, wave, shot, ring,
-  area, charge) from where the enemy is, so you can step out of it. The game itself has no such markers.
+  area, charge, aura, beam, frontal) from where the enemy is, so you can step out of it. The game itself has no such markers.
 - Tags the level data with GPS-like information that is announced as you run around (AI-generated).
 
 The basic flow: `.` cycles through enemies, `Alt+.` jumps to the closest one, and holding `J` attacks (`J` and `Enter`
@@ -133,7 +143,8 @@ a few things are worth knowing:
   - Space while not holding WASD dodges the way your character faces (toward the thing you are attacking, or the way you
     last walked).
   - In general you don't need evade for a long time if you play on normal.
-- Lots and lots and lots of things have tooltips; get those with `Space`.
+- Lots and lots and lots of things have tooltips; get those with `Space`. To find one detail in a long tooltip, step
+  through it a line at a time with `Shift+Down` and `Shift+Up`.
 - You can type to search for things in menus; there's no dedicated key, just start typing.
 - Many windows have more than one section so always try tab as well as arrows.
 - `Ctrl+P` pauses the game (single player). While paused you can't act in the world or use menus and windows, but you
@@ -182,15 +193,16 @@ move them, bad things happen.  What bad things? It depends; don't go find out.
 |---|---|
 | Up / Down | Previous / next item |
 | Home / End | First / last item |
-| Shift+Up / Shift+Down | Previous / next group |
+| Ctrl+Up / Ctrl+Down | Previous / next group |
 | Left / Right | Adjust a slider or drop-down; move along a tab row; expand or collapse a tree group |
 | Tab / Shift+Tab | Next / previous panel (for example a window's tab row and its column) |
 | Ctrl+Tab / Ctrl+Shift+Tab | Switch tabs from anywhere in a window. On the tab row itself, Left / Right open the tab you land on |
 | Enter | Activate |
-| Backspace | Secondary action: unequip an item; reclaim a skill point at a spirit guide |
-| Delete | On an item in a bag (inventory window): drop it on the ground at your feet ("dropped Leather Helm"). The whole stack goes. G or M picks it back up; an item your loot filter hides needs O first |
+| Backspace | Secondary action: unequip an item; reclaim a skill point at a spirit guide; in the stash, on one of your items, a menu of everywhere it can go |
 | \ (backslash) | On an item in a bag, a vendor or the stash: what you have equipped in the slot it would go to -- the slot, the item and its tooltip ("nothing equipped" for an empty slot). The game's side-by-side comparison, spoken. Works on gear whose level or attribute requirements you do not meet yet (the slot is taken from the item's kind) |
+| Delete | On an item in a bag: drop it on the ground around you (a whole stack drops together). Pick it back up as loot. An item that can't be dropped (soulbound or untradeable) asks whether to destroy it instead |
 | Space | The game's tooltip for the item; Ctrl+Space the detailed one |
+| Shift+Down / Shift+Up | The detailed tooltip one line at a time: next / previous line. The first press reads the first line; moving to another item starts over |
 | Escape | Back / close |
 | Letters | Type-ahead to a matching item, where the screen allows it |
 
@@ -279,8 +291,8 @@ with no line yet, W goes straight up the screen.
 | X | The current room: title and description |
 | Q | Objectives of the tracked quests |
 | F1 | Grimdark menu (anywhere): sound glossary (every mod sound as a tree; landing on a row plays it), in the world the announcement config (T) and sonar config (Ctrl+T), and mod options: the dev server on/off (off by default; Enter flips it now and remembers it) and check for updates on/off (on by default; from the next start) |
-| T | Combat announcement settings. First Tab stop: outgoing announcements off / brief (just "hit", "crit", "miss", "blocked") / full (the numbers), incoming announcements (your health, effects on you) on/off, incoming hit announcements ("hit" for every attack that lands on you) on/off, and telegraph cues with four states: off, your target (only the enemy you are reviewing or fighting), highest tier (only the strongest kind of enemy nearby, so a pack's boss speaks and its adds do not), all. Enter cycles, Left/Right step. Second Tab stop: one on/off row per cue shape (swing, stomp, wave, shot, ring, area, charge). Third Tab stop, targeting: prefer enemies in line of sight (on by default) -- the enemy review keys list enemies you can see first, but one you cannot see only counts as 10 units farther away, so a close enemy round a corner still comes first. Space on that row explains it. Escape closes; everything is saved between sessions |
-| Ctrl+T | Sonar config. First Tab stop: one on/off row per positioned cue -- wall tones, harmful ground (all three of its sounds), and the sonar's enemy, loot, entrance, breakable, shrine and interactable pings (Enter flips); then two pitch options, with Space explaining each: raise enemy pitch in range (on by default: the enemy ping rises one step within 20 units and another within melee reach, about 3), and the north / south echo on route pings (off by default: ; and ' play their sound a second time just after, higher for a target to the north, lower for one to the south, no echo when it is nearly level). Second Tab stop: six volumes in percent -- wall tones, harmful ground, enemy pings, other pings, the enemy voice (Mark) and your voice (Zira) (Left/Right by 5; Enter steps up and wraps); every step is 3 decibels, so the steps sound even, and plays that channel's sound at the new level so you set it by ear. Escape closes; everything is saved between sessions. The bare backslash still switches the whole sonar off and on |
+| T | Combat announcement settings. First Tab stop: outgoing announcements off / brief (just "hit", "crit", "miss", "blocked") / full (the numbers), incoming announcements (your health, effects on you) on/off, incoming hit announcements ("hit" for every attack that lands on you) on/off, and telegraph cues with four states: off, your target (only the enemy you are reviewing or fighting), highest tier (only the strongest kind of enemy nearby, so a pack's boss speaks and its adds do not), all. Enter cycles, Left/Right step. Second Tab stop: one on/off row per cue shape (swing, stomp, wave, shot, ring, area, charge, aura, beam, frontal). Third Tab stop, targeting: prefer enemies in line of sight (on by default) -- the enemy review keys list enemies you can see first, but one you cannot see only counts as 10 units farther away, so a close enemy round a corner still comes first. Space on that row explains it. Escape closes; everything is saved between sessions |
+| Ctrl+T | Sonar config. First Tab stop: one on/off row per positioned cue -- wall tones, harmful ground (all three of its sounds), and the sonar's enemy, loot, entrance, breakable, shrine and interactable pings, and the ticks of enemy projectiles in flight (Enter flips); then two pitch options, with Space explaining each: raise enemy pitch in range (on by default: the enemy ping rises one step within 20 units and another within melee reach, about 3), and the north / south echo on route pings (off by default: ; and ' play their sound a second time just after, higher for a target to the north, lower for one to the south, no echo when it is nearly level). Second Tab stop: seven volumes in percent -- wall tones, harmful ground, enemy pings, other pings, the enemy voice (Mark), your voice (Zira) and projectile ticks (Left/Right by 5; Enter steps up and wraps); every step is 3 decibels, so the steps sound even, and plays that channel's sound at the new level so you set it by ear. Escape closes; everything is saved between sessions. The bare backslash still switches the whole sonar off and on |
 
 Spoken automatically, by position: damage numbers, misses, dodges and blocks from where they happen; your health at
 every 10 % step; debuffs put on you; kills and experience; place changes ("Devil's Crossing, the prison, cell block
@@ -316,7 +328,7 @@ hotbar manager and works against the locked target like any aimed skill.
 
 | Key | Description |
 |---|---|
-| Ctrl+C or Ctrl+I | Inventory, equipment, and stats |
+| Ctrl+C or Ctrl+I | Inventory, equipment, and stats. Tab to its actions: swap weapon set, auto sort this bag, move materials and components to the stash |
 | Ctrl+N | Skills: one tab per mastery, then constellations |
 | Ctrl+Q | Codex |
 | Ctrl+J | Factions |
@@ -326,7 +338,6 @@ hotbar manager and works against the locked target like any aimed skill.
 | Ctrl+P | Pause / unpause (single player only), see Pausing below |
 | Ctrl+K | Other players (multiplayer), see Multiplayer below |
 | Ctrl+Enter | Open the chat box, see Multiplayer below |
-| Ctrl+G, Ctrl+H, Ctrl+V, Ctrl+B, Ctrl+X, Ctrl+Z, Ctrl+], Ctrl+\ | The game's own game menu, help, achievements, drop item, item tooltips, show items, toggle UI, party display. We do not yet support these (to drop an item, use Delete in the inventory). |
 
 ### Multiplayer
 
@@ -389,7 +400,7 @@ uv run tools/gd.py kill
 ```
 
 Do not restore or click the game window during a dev session: it activates itself and takes the keyboard. `gd.py`
-without arguments lists every command; the dev routes and the hot-reload loop are in `CLAUDE.md`, the dated
+without arguments lists every command; the dev routes and the hot-reload loop are in `AGENTS.md`, the dated
 implementation notes in `docs/devlog.md`, the mechanisms in `docs/*.md`.
 
 Environment variables read by the DLL: `GRIMDARK_ANY_VERSION=1` (skip the version gate on an unknown game build -- for

@@ -26,7 +26,7 @@ std::pair<int, int> split_pair(std::string_view s, char sep) {
   return a < 0 || b < 0 ? std::pair{-1, -1} : std::pair{a, b};
 }
 std::string_view cell(const std::vector<std::string>& cells, size_t i) { return i < cells.size() ? std::string_view(cells[i]) : std::string_view(); }
-// The difficulty icon the exe picks from the server's GameInfo (exe+0xe9961): challenge 1 -> ChallengeMode,
+// The difficulty icon the exe picks from the server's GameInfo (exe+0xe9d41): challenge 1 -> ChallengeMode,
 // challenge 3 -> UltimateChallengeMode, else difficulty 0/1/2 -> Difficulty01/02/03 (Survival_* in the Crucible).
 // Veteran is Normal's challenge mode and Ascendant Ultimate's, the order of the server list's difficulty filter.
 std::string difficulty_word(const std::string& icon) {

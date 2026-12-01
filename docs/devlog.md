@@ -1346,6 +1346,144 @@ CLAUDE.md "Traps and lessons"; the mechanism docs are `docs/*.md`.
   not open the inventory and Tab from a window's column back to its tab row did nothing (navigator side, not game
   data; may predate the patch -- needs real keys).
 
+## 2026-10-12: Shift+W/A/S/D dropped in text fields (issue #4)
+The game-key filter in `app.cpp` applied the world's chord rules (Shift+W/A/S/D = free cursor, Ctrl+digit = quickbar
+read) on every screen, after the screen's `passes_key`, so an edit session's capital W/A/S/D press was swallowed
+("DELETE" typed "ELETE"). `Screen::passes_key` now takes the event's released/shift/ctrl flags and both rules live in
+`InGameScreen::passes_key`; the filter just asks the current screen. Reported with a verified alternative fix by
+ohylli (gate on `captures_raw_input()`); this version scopes the rules to the screen that owns them instead. Not
+re-tested live.
+
+## 2026-10-12: dropping items (Delete in a bag)
+Requested by testers. Read statically: the game's release of a held item over the world is
+`CursorHandlerItemMove::ActivateWorld` (Game.dll+0x1845f0). A held item is already off the grid; a soulbound (+0xc00,
+`Item::IsSoulbound`) or untradeable (+0xc02, `IsUntradeable`) item gets dialog 0x15 ("destroy?") and on Yes
+`SendRemoveItemFromInventory` (`CursorHandlerItemMove::Update`, +0x187016); anything else goes to
+`ControllerCharacter::SendDropItemRandom(id)` (a `GameEngine::CreateItemCopy` at a random point in a ring around the
+character + `RemoveInventoryItemConfigCmd`). The mod mirrors it from a bag row: `PlayerInventoryCtrl::RemoveItem(id,
+true)` then the drop or (after our own no/yes picker) the destroy. Verified live by the user 2026-10-12.
+
+## 2026-10-22: enemy projectiles and ground effects (src/projectiles.cpp, branch projectile-recon)
+- Recon (`/projectiles?on=1`): projectiles are `ProjectileBase` entities (9 classes) found by `world::entities_near`
+  (Region::GetEntitiesInSphere, one reused game vector: a fresh vector per call leaks its storage, which
+  `find_entity` still does every locked frame). `Entity::GetOwner()` names the shooter (player / foe / other) for
+  every one, fragments spawned at the target included. `ProjectileBase::GetTotalSpeed` matches the measured flight
+  within ~5 %; `GetHitTime`/`GetMissTime` read 100/100 or 0/0 -- not times. The first movement's line of travel
+  predicts the closest approach within ~1 u. Sweep ~30-160 us a frame; the spawn-time `label_of` was the likely
+  15 ms spike (labels only while recording now).
+- Measured: skeleton crossbow bolts 38 u/s from ~12 u = ~0.27 s from appearing to arriving (unavoidable by
+  reaction, for a sighted player too); deathbolt 20 u/s ~0.8 s; Nomos Dred's lightning nova 18 orbs at 16 u/s every
+  7.5-9.5 s, the "ring" telegraph ~0.35 s before the orbs.
+- The cue: slow (< 25 u/s) enemy projectiles tick `assets/audio/projectile.wav` from their position every 150 ms,
+  +5 st when the current line passes within 1.5 u and approaches; fast ones tick once at launch at 0.6; every enemy
+  one is audible, not only the aimed ones (the user's rule: stepping from one must not walk into an unheard one).
+- Enemy ground effects (sigils, landed pools) are `ProjectileAreaEffect` entities, invisible to the hazard layer
+  (painted sector cells only). Every enemy one still for 2 frames is a `world::GroundZone` that `hazard_at` answers
+  first, so lanes / bed / pointer sound it. **Radius** (static RE, verified live): the targeting pass (Game.dll
+  0x408a00; `GetTargetsInRadius` at +0x408a88 / +0x40c576) walks a pointer vector at +0xd18/+0xd20 and uses
+  `[entry + 4]` around +0x748; Elemental Seal read 3.5 = its record x3. The object's inline floats never hold it
+  (0x538 / 0xde8 read 3.0 on Kilrian's Conflagration by coincidence: 20 / 5 on the Seal). One visual record serves
+  skills of different radii (the sigil: 2.5 / 3.2 / up to 5.5), so a record table cannot replace the live read.
+- Not covered: caster-centred auras that move with the enemy (Kilrian's Ring of Fire, `BuffAttackRadiusDuration`,
+  which also auto-casts Fireblast every 0.2-0.4 s with no animation -- `/casts` NOW lines; Nomos Dred's Lightning
+  Field); waves/cones stay the telegraph's (the Skeletal Monstrosity's Double Strike: two 8 u x 3->5 u waves at
+  +0.60 / +1.14 s, step sideways).
+
+## 2026-10-22 (evening): projectiles say where they are going and how they fly
+- `+0x730` of every `ProjectileBase` is a WorldVec3 (Region* + Vec3 at +0x738) = the point its cast was aimed at. A
+  search for the cast's aim found it there for arrows, fireballs, grenades and a sigil; the probes that "missed" had
+  their aim near a 128 u region edge and the search used the aim's region, not the projectile's (read whole and
+  converted with `world::world_point`, the grenade matched within 0.8 u). A fragment (Rolderathis's ice spikes, burst
+  out of his ice grenade) stores its own launch point: no aim.
+- How a projectile flies is its class's movement code tuned by its record, and the deciding number is live:
+  `launchAngle` (+0x578, `GetLaunchAngle`). Above zero = thrown in an arc that lands at the destination (Zarthuzellan's
+  `ProjectileExploding` fireballs 35, ended at the aim point; ice grenades 25); zero = straight, on through the aim
+  point to its range (+0x538; the deathbolt, `FireballLike`). The record survey by class: ArrowLike / FireballLike /
+  TerrainFollowing are speed + range (+ explodeOnMiss); Grenade / Exploding carry launchAngle, bounce physics and
+  `useTrajectory`; Homing / Boomerang (`projectileFollow`), Orbiting, Spark, Chain, Inverse, Fragmenting are a handful
+  of records each, left on the straight rule until one is met.
+- The projectile cue: a lobbed one ticks high when the player stands within 2.5 u of where it lands; straight ones keep
+  the line + range rule. `tools/gen_telegraph_records.py` marks every aimed projectile skill whose projectile record has
+  a launch angle as "area" at cast start (132 records: Zarthuzellan's fireball, Rolderathis's freeze blast, molotovs,
+  acid spits, ice bombs); rings keep "ring".
+- The recording persists to `%LOCALAPPDATA%\Grimdark\projectiles.log` (appended, a header per session) and starts on
+  in dev launches: an evening of probe lines lived only in the game's memory and was lost when the game closed.
+
+## 2026-10-23: ground waves tick like projectiles
+- The user met Voldrak, the Destroyer (Smuggler's Pass): his Groundbreaker (`Skill_AttackWave`) said "wave" at cast start
+  and was silent after. It makes no ProjectileBase. A cast-window probe (`/projectiles` recorder: every non-projectile
+  entity new in the 4 s after a foe wave cast, WNEW / WGONE) caught all four casts: an `EffectEntity` with the skill's
+  `lineEffectName` record (groundripper_fx01), owner 0, appearing ~1.1 s after the cast start and travelling 7-14 u in
+  ~1.4 s (6-10 u/s); the one that came within 0 u hit (impact fx at the player). The rest of the window was streaming
+  scenery (Decoration, Decal, FireLight).
+- A survey of every non-player skill's fx fields: projectile classes (~550 records) are already ProjectileBase; radius
+  blasts / radius lightning / chains (~260) put their effect where and when the damage lands (no lead time: the
+  telegraph is their warning); `Skill_AttackWave` (151) is the one family whose effect travels -- 93 name it
+  (lineEffectName 77, fxPakName 16; 25 distinct effects). Beams are a handful, left alone.
+- `tools/gen_wave_effects.py` -> `src/wave_effects.h` (skill -> effect). A foe's wave cast (telegraph::on_cast, before the
+  telegraph's own mode/shape gates) arms its effect for 3 s; a new entity with that record in the sweep is tracked as a
+  slow projectile owned by the caster (straight-line accent, 2.5 u zone; no ProjectileBase reads). Ownerless, so the
+  cast is the attribution: groundripper_fx01 is also a player relic's beam groundEffect.
+
+## 2026-11-01: inventory UI audit, the Materials and Relics store, the false "no room"
+- Prompted by the Move Reagents button. Compared the window master records (`character_mastertable.dbr`, `caravan_window.dbr`) and
+  their exe loaders with our screens. `docs/ingame-ui-survey.md` had already listed sort, deposit and the stash's relic / material /
+  search controls in August; they never became screens and never reached CLAUDE.md's "not modelled", so they dropped out of sight.
+- Built: the store as a stash tab, Enter sends eligible items there, Backspace destination menu, actions stops (swap, sort, Move
+  Reagents), the shared stash's allowed-item gate. Mechanism and traps: `docs/stash.md`.
+- The player bug report of a false "no room in your bags": `RemoveItemFromPrivateStash` / `RemoveItemFromTransfer` only search the
+  selected tab, and we list all tabs. Fixed by removing from the item's own sack.
+- Verified live on the test character: store in and out, Enter routing, the menu, taking from tab 2 with tab 1 selected, equipment
+  to and from the shared stash, a soulbound necklace refused, bag sort, swap announcing under the window, Move Reagents (9 stacks).
+  The tester found the store already held a Mark of the Myrmidon from real play, which the mod could never have shown.
+- Dev: `gd.py key tab --shift` did not move backwards in this run; drive stops with plain Tab, tabs with `/key?name=tab&ctrl=1`.
+
+## 2026-11-01: what the selected bag really does
+- The question was whether Ctrl+Enter's "secondary bag" did anything. Read `AddItem` to its end (the 2026-08-26 reading stopped at "then the
+  selected bag only") and measured on the test character with six bags, bag 1 full, by spawning items: selection on bag 1 refused with five
+  bags empty; on 2, 3, 4 placed in that bag; a full selected bag overflowed to bag 2. Rule and repair: `docs/stash.md`.
+- So the feature was both: the August fix was real, but what fixed it was commit c4ed871 removing the tab browsing that wrote 0, not the new key;
+  among bags 2..6 the key only changed fill order, which is why changing it seemed to do nothing, and on bag 1 it caused the bug it was added for.
+  Removed the key and the label; `keep_bag_overflow` heals saves that still hold 0, a likely second source of the false "inventory full" reports.
+
+## 2026-11-19: game patch 1.3.1.1 -> 1.3.1.2, second relocation
+- New build: exe 0x6af77535, Engine 0x6af7742e, Game 0x6af774a6 (archived as `1.3.1.2-6af77535`). Exports: nothing we hook
+  changed (gd_names.h regenerated byte-identical). New: `Effect/Emitter::CorrectParticles`, `Engine::RecheckExpansion3Status`,
+  `PetPen::GetPetList`, `Skill::GetSpecialAnimationName`, `Destructible::PlayerOnly`, two `GetMinMaxValues`. Signature changes
+  (none used): `Character::SkillWarmUp` (+bool), `SkillManager::GetCharAttributes` / `GetOffensiveModifierAttributes` (+bool);
+  gone: `Player::CalculatePetCharAttributeBonus` / `CalculatePetDamageBonus`.
+- World layer, static: every ctor on the CLAUDE.md list is body-identical (Character, Player, ControllerPlayer, Item,
+  ItemEquipment, Skill, SkillManager, CombatManager, Npc, Destructible, Engine, Entity, Region, World, WorldCamera, GameCamera,
+  HotSlotOptionSkill, GameEngine, Pet, ProjectileBase, ProjectileAreaEffect, plus Monster, Actor, Object). vtcmp: Skill (215),
+  Item (209), Character, Player, Npc, Pet, ControllerPlayer, HotSlotOption(Skill) slot-identical, which covers the three
+  hardcoded slots (Item +0x408 / +0x4c8, Skill +0x80). Monster's own unexported virtuals past Character's 292 slots differ
+  in body (Monster::Load changed); we index none. The other DIFF lines are tables running together. Most of the 80 "CHANGED"
+  exports differ only in their inline switch tables (Game.dll code moved -0x750); the real edits are attribute text
+  (`*AttributeStore::ProcessText`), `Skill::StartSpecialAnimation`, `Item::IsTransmuteCompatible`, `EffectEntity`.
+- Exe layer: 7991 functions matched; functions moved +0xe0..+0x3e0 (+0x280 around the windows), vtables ~+0x1090..+0x10a8. The
+  framework B title / number text vtables swapped order again (0x31c468 -> 0x31d390, 0x31c3a8 -> 0x31d5b0; slots agree), and
+  the Dismantle panel's one-slot table moved behind its main table (0x316990 -> 0x317ad0). The three changed functions (edit
+  box keys, App::ApplyPendingState, InGameUI::HandleKeyAction) differ only in switch-table targets; HandleKeyAction's 0x3d-entry
+  index table is byte-identical, so the action ids hold. One address did not map: the node->DisplayWidget thunk (a leaf with
+  no unwind data, 0 byte matches because its jump target moved). Found by hand: the run of six `sub rcx, 8; jmp` thunks is at
+  0xc35f0..0xc362c and the last one jumps to 0xbeff0 = the mapped mouse handler (old 0xbef10): 0xc324c -> 0xc362c.
+  `--apply --force` crashed on its own flag (scan read "--force" as a file); fixed.
+- `gen_wave_effects.py` / `gen_telegraph_records.py` rerun: 145 wave pairs, new telegraph records.
+- Live (dev character, Devil's Crossing; gate on): gate accepts 1.3.1.2, `exe_ui` layout ok, main menu, character picker,
+  Start, pause menu, the exit confirmation box, vitals, NPC review, `/entities`, inventory / skills / codex / factions / map
+  through HandleKeyAction, lock + J on a merchant opening the vendor, a vendor item tooltip. Not exercised: combat (voices,
+  telegraphs, projectile cues, direct aim), pets, the stash, crafting, the Inventor and the shrine windows (the swapped text
+  vtables are verified statically only), riftgate travel, devotion.
+- Mistake: the first Start was pressed with the user's real character still selected (Shift+Tab did not move back to the list,
+  the Up went nowhere on Start). It stood in Devil's Crossing a few seconds and was exited untouched; rule added to CLAUDE.md.
+- Follow-up check: seven CHANGED exports are ones the mod calls (EquipmentCtrl `CanItemBePlaced`, `PlaceItem`, `GetItemId`,
+  `SmartAutoInsert`, `GetEquipmentLocationTag`; `FactionPack::GetFactionTag`; `InputDevice::GetDefaultButtonName`). Each was
+  read in full, with `ValidateItemType` and the `EquipManagerContainer` ctor: one moved switch-table address plus table bytes,
+  no logic change. No old exe address survives anywhere in `src` (every moved address grepped as a whole word).
+
+## 2026-11-19: CLAUDE.md -> AGENTS.md
+The project instructions are one file, `AGENTS.md`, read by both Claude Code and Codex (a Codex copy had drifted a patch
+behind). Older entries here that say CLAUDE.md mean that file.
 ## 2026-10-10: Multiplayer branch merged with upstream 0.5.4 (game 1.3.1.1) and relocated
 - Merged upstream/main (0.5.3, 0.5.4, the 1.3.0.8 -> 1.3.1.1 relocation) into the Multiplayer branch. Conflicts were the
   exe_ui constant blocks, the signature table, `use_item`'s new `no_room`, CHANGES and this log; both sides kept.
@@ -1389,3 +1527,23 @@ CLAUDE.md "Traps and lessons"; the mechanism docs are `docs/*.md`.
   `notify: inline banner queue layout ok|MISMATCH` as the live check of the offsets. NOT run: needs another player.
 - Lost connection to server: the box follows the message-box design (message stop, Tab to Ok, Escape dismisses); left
   as is.
+
+## 2026-12-01: Multiplayer branch merged with upstream 0.7.0 (game 1.3.1.2) and relocated
+- Merged upstream/main (0.6.0, 0.7.0, the 1.3.1.1 -> 1.3.1.2 relocation) into the Multiplayer branch. Upstream's Delete
+  drop (soulbound / untradeable asks to destroy) replaces the branch's own simpler drop of 2026-10-05: one `window.drop`
+  registration, one `kDropped`, upstream's `drop_item` / `drop_focused`. Upstream's `Screen::passes_key(code, released,
+  shift, ctrl)` (issue #4) took the branch's three overrides (message box, multiplayer, chat box) along. CLAUDE.md is now
+  the one line `@AGENTS.md` (upstream keeps the instructions in AGENTS.md only; Claude Code reads CLAUDE.md).
+- Relocation, cleaner than 2026-10-10's transplant: the branch's 23 pre-merge files with exe addresses AND the merge
+  base's versions of the same files were both relocated with `tools/exe_reloc.py` (old dump
+  `build/GrimDawn.1.3.1.1-6ac7f680.unpacked.bin`, new `build/GrimDawn.1.3.1.2-6af77535.unpacked.bin` dumped live), then
+  `git merge-file` (relocated branch, relocated base, upstream) per file: everything in one address space, so only real
+  content conflicted. My base relocation equals upstream's on every line except the node->DisplayWidget thunk, which
+  maps by hand (0xc324c -> 0xc362c, as upstream found). All 49 vtables 0 slot disagreements; ApplyPendingState changed
+  but still reads +0x258 (requested) / +0x260 (state). gd_names.h regenerated byte-identical.
+- Live (unfocused, muted): version gate "1.3.1.2 Steam", `layout=ok`; the main menu, the Multiplayer screen's progress
+  popup, the Join tab's 12 controls, the live server list (38 games, the expansion per game), the friends list and the
+  Host tab's character list read. The game had every gdx1 / gdx2 archive open under the mod's launch (the user now owns
+  both expansions + Crucible). Joining, hosting, chat, trade and the players overlay not re-tried.
+- uv was missing from this machine: installed with `pip install --user uv` (`%APPDATA%\Python\Python312\Scripts`, added
+  to the user PATH).

@@ -92,8 +92,6 @@ gd::core::MessageBuilder& push_cursor_mode(gd::core::MessageBuilder& m, bool pol
 gd::core::MessageBuilder& push_speech(gd::core::MessageBuilder& m, std::string_view speaker, std::string_view speech);
 inline constexpr std::string_view kEnemies = "enemies";
 inline constexpr std::string_view kUnknown = "unknown";
-inline constexpr std::string_view kSecondaryBag = "secondary";   // the game's selected bag: where pickups overflow to once bag 1 is full (bag 1 is always first)
-inline constexpr std::string_view kNotABag = "not a bag";
 inline constexpr std::string_view kOffering = "offering";   // a shrine's required item row: "offering 1, Aether Crystal"
 inline constexpr std::string_view kModMenu = "Grimdark menu";              // F1 anywhere
 inline constexpr std::string_view kSoundGlossary = "sound glossary";         // every WAV the mod plays, landing plays it
@@ -132,8 +130,18 @@ inline constexpr std::string_view kGlossaryTelegraphs = "telegraph cues";
 inline constexpr std::string_view kGlossaryTelegraphSwing = "swing: a melee attack from next to you, get out of reach";
 inline constexpr std::string_view kGlossaryTelegraphStomp = "stomp: a blast all around the attacker, step away from it";
 inline constexpr std::string_view kGlossaryTelegraphWave = "wave: a strip travelling the way the attacker faces, step sideways";
-inline constexpr std::string_view kGlossaryTelegraphShot = "shot: a projectile or beam aimed at you, sidestep";
+inline constexpr std::string_view kGlossaryTelegraphShot = "shot: a projectile aimed at you, sidestep";
 inline constexpr std::string_view kGlossaryTelegraphRing = "ring: projectiles in every direction, run outward";
+inline constexpr std::string_view kGlossaryTelegraphArea = "area: something will land on the spot you are standing on, move off it";
+inline constexpr std::string_view kGlossaryTelegraphCharge = "charge: the attacker rushes or teleports to you and strikes";
+inline constexpr std::string_view kGlossaryTelegraphAura = "aura: harm around the attacker that moves with it for a few seconds, keep away from it";
+inline constexpr std::string_view kGlossaryTelegraphBeam = "beam: a zap locked on you, moving will not dodge it; get out of range or out of sight before it starts";
+inline constexpr std::string_view kGlossaryProjectiles = "projectile sounds";
+inline constexpr std::string_view kGlossaryProjectileTick = "projectile tick: an enemy projectile in flight, from where it is";
+inline constexpr std::string_view kGlossaryProjectileLanding = "landing spot: something lobbed in an arc, from where it will land";
+inline constexpr std::string_view kGlossaryProjectileLandingHigh = "landing spot, higher: you are inside its blast, step out of it";
+inline constexpr std::string_view kGlossaryProjectileHigh = "projectile tick, higher: it is going to hit you, step out of its way";
+inline constexpr std::string_view kGlossaryTelegraphFrontal = "frontal: a wide spread in front of the attacker, get behind it or well to the side";
 inline constexpr std::string_view kAnnouncements = "announcement config";    // the T overlay (and its F1 row)
 inline constexpr std::string_view kAnnounceOutgoing = "outgoing announcements";   // your hits, kills, XP (Mark)
 inline constexpr std::string_view kAnnounceIncoming = "incoming announcements";   // your health steps, effects on you (Zira)
@@ -142,7 +150,7 @@ inline constexpr std::string_view kAnnounceTelegraph = "telegraph cues";        
 inline constexpr std::string_view kAnnounceSwitches = "announcement settings";   // the T overlay's Tab stops (context labels)
 inline constexpr std::string_view kAnnounceShapes = "telegraph filter";
 inline constexpr std::string_view kTargetingOptions = "targeting";   // the T overlay's third Tab stop
-inline constexpr std::string_view kTelegraphShapeLabels[7] = {"swing cues", "stomp cues", "wave cues", "shot cues", "ring cues", "area cues", "charge cues"};   // the T overlay's second stop (telegraph::kShapeNames order)
+inline constexpr std::string_view kTelegraphShapeLabels[10] = {"swing cues", "stomp cues", "wave cues", "shot cues", "ring cues", "area cues", "charge cues", "aura cues", "beam cues", "frontal cues"};   // the T overlay's second stop (telegraph::kShapeNames order)
 // ---- the Ctrl+T overlay (screens/cue_settings.cpp, src/cues.h): which positioned cues play, channel volumes ----
 inline constexpr std::string_view kCueSettings = "sonar config";   // the Ctrl+T overlay (and its F1 row)
 inline constexpr std::string_view kCueSwitches = "cues";            // stop 1: one on/off row per cue
@@ -155,6 +163,7 @@ inline constexpr std::string_view kCueEntrances = "entrance pings";
 inline constexpr std::string_view kCueBreakables = "breakable pings";
 inline constexpr std::string_view kCueShrines = "shrine pings";
 inline constexpr std::string_view kCueInteractables = "interactable pings";
+inline constexpr std::string_view kCueProjectiles = "projectile ticks";   // enemy projectiles in flight (src/projectiles.cpp)
 // Ctrl+T pitch options (cues.h) and the T targeting option (world::prefer_los), each with a Space tooltip.
 inline constexpr std::string_view kCueRangePitch = "raise enemy pitch in range";
 inline constexpr std::string_view kCueRangePitchTip = "The sonar's enemy ping rises one step within 20 units, about spell range, and another step within melee reach, about 3 units.";
@@ -168,6 +177,7 @@ inline constexpr std::string_view kVolumeEnemies = "enemy ping volume";
 inline constexpr std::string_view kVolumeOther = "other ping volume";   // loot, entrances, breakables, shrines, interactables
 inline constexpr std::string_view kVolumeMark = "enemy voice volume, Mark";   // combat lines spoken at the enemy
 inline constexpr std::string_view kVolumeZira = "your voice volume, Zira";    // your health, effects, places
+inline constexpr std::string_view kVolumeProjectiles = "projectile volume";
 inline constexpr std::string_view kVoicePreviewMark = "250 crit";           // the Mark slider's preview line (Zira's is push_health_percent 70)
 inline constexpr std::string_view kPets = "pets";                 // the [ / ] review group and the pet overlay
 inline constexpr std::string_view kStanceNormal = "normal";       // Monster::ControllerType 0 / 1 / 2 (docs/pets.md)
@@ -419,6 +429,18 @@ inline constexpr std::string_view kYourStash = "your stash";
 inline constexpr std::string_view kOf = "of";                          // "2 of 5 tabs"
 inline constexpr std::string_view kSharedStash = "shared stash";
 inline constexpr std::string_view kManageStash = "manage stash";
+inline constexpr std::string_view kMaterialStore = "materials and components";   // the stash's store tab, and where a store move went
+inline constexpr std::string_view kMovedTo = "moved to";               // "Scrap Metal, moved to materials and components"
+inline constexpr std::string_view kNotAllowedInStash = "that item can't go there";
+inline constexpr std::string_view kActions = "actions";                // a window's Tab stop of buttons
+inline constexpr std::string_view kAutoSort = "auto sort";
+inline constexpr std::string_view kAutoSortBag = "auto sort this bag";
+inline constexpr std::string_view kSorted = "sorted";
+inline constexpr std::string_view kSwapWeapons = "swap weapon set";
+inline constexpr std::string_view kMoveReagents = "move materials and components to the stash";
+inline constexpr std::string_view kNothingToMove = "nothing to move";
+inline constexpr std::string_view kStacksMoved = "stacks moved";       // "3 stacks moved"
+inline constexpr std::string_view kMoveTo = "move to";                 // the title of the destination menu: "move to, Scrap Metal"
 inline constexpr std::string_view kYourItems = "your items";            // the first Tab stop of a stash tab: what you carry
 inline constexpr std::string_view kInTheStash = "in the stash";        // the second: what the stash holds
 inline constexpr std::string_view kTabsOwned = "tabs";                 // "your stash, 2 of 5 tabs"
@@ -451,6 +473,10 @@ inline constexpr std::string_view kReclaimed = "reclaimed";
 inline constexpr std::string_view kClearAllConstellations = "clear all constellations";
 inline constexpr std::string_view kClearAllQuestion = "clear all constellations? celestial powers will need binding again";
 inline constexpr std::string_view kAllConstellationsCleared = "all constellations cleared";
+inline constexpr std::string_view kDropped = "dropped";                       // Delete on a bag item: it lies on the ground around you
+inline constexpr std::string_view kCantDropDestroy = "can't be dropped, destroy it";   // soulbound / untradeable: the game's own destroy question
+inline constexpr std::string_view kDestroyed = "destroyed";
+inline constexpr std::string_view kNotAnItem = "not an item";
 inline constexpr std::string_view kNotEnoughBits = "not enough iron bits";
 inline constexpr std::string_view kNothingToReclaim = "nothing to reclaim";
 inline constexpr std::string_view kRemoveModifiersFirst = "remove points from its modifiers first";   // a base skill's last point while modifiers hold points (the game's tagReclaimBase); the modifiers follow as list items
@@ -526,8 +552,6 @@ inline constexpr std::string_view kChatBottom = "bottom";          // Ctrl+Down 
 // "whisper, Bob: hello" -- one chat line: the kind word (none for the all-players channel), the sender with the
 // game's own ": " separator, the text verbatim. A line with no sender (a system line) is the text alone.
 gd::core::MessageBuilder& push_chat_line(gd::core::MessageBuilder& m, std::string_view kind, std::string_view name, std::string_view text);
-// ---- dropping an item (screens/inventory.cpp) ----
-inline constexpr std::string_view kDropped = "dropped";            // "dropped Gladius"
 // ---- other players (screens/players.cpp) ----
 inline constexpr std::string_view kPlayers = "players";
 inline constexpr std::string_view kNoOtherPlayers = "no other players";

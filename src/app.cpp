@@ -91,7 +91,7 @@ static InputManager::Typematic os_typematic() {
   return t;
 }
 
-// Key codes in the game's Button enum (DIK for plain keys; extended keys measured -- see CLAUDE.md).
+// Key codes in the game's Button enum (DIK for plain keys; extended keys measured -- see AGENTS.md).
 namespace keys {
 constexpr int Escape = 0x01, Tab = 0x0f, Enter = 0x1c, Backspace = 0x0e, Space = 0x39, F1 = 0x3b, Backslash = 0x2b;
 constexpr int Home = 0x78, Up = 0x79, PageUp = 0x7a, Left = 0x7b, Right = 0x7c, End = 0x7d, Down = 0x7e, PageDown = 0x7f;  // from the game's own key names (tools/exports/keynames.txt)
@@ -110,6 +110,8 @@ static void register_actions() {
     {ui_actions::Activate, "Activate", keys::Enter, false, false, false}, {ui_actions::Secondary, "Secondary action", keys::Backspace, false, false, false},
     {ui_actions::Back, "Back", keys::Escape, false, false, false}, {ui_actions::Tooltip, "Tooltip", keys::Space, false, false, false},
     {ui_actions::TooltipDetail, "Detailed tooltip", keys::Space, false, true, false},
+    {ui_actions::TooltipLinePrev, "Previous tooltip line", keys::Up, true, false, true},
+    {ui_actions::TooltipLineNext, "Next tooltip line", keys::Down, true, false, true},
     {ui_actions::Compare, "Compare with equipped", keys::Backslash, false, false, false},
   };
   for (const Ui& u : ui) {
@@ -142,12 +144,10 @@ static void register_actions() {
   for (int k = 1; k <= 10; ++k) m.register_action(std::format("assign.slot{}", k), std::format("Assign to quickbar slot {}", k % 10), InputCategory::Windows, [k] { screens::assign_focused(k); }).bind(k == 10 ? 0x0b : 0x01 + k, true, false, false);
   m.register_action("assign.primary", "Assign to left mouse", InputCategory::Windows, [] { screens::assign_focused(0); }).bind(0x24, true, false, false);
   // Ctrl+Enter on a stack in the vendor's Sell tab: sell part of it (a count prompt).
-  // Ctrl+Enter in a window: the vendor's Sell tab sells part of a stack; the inventory's bag tab makes that bag the
-  // receiving one. Each is silent when its screen is not the current one.
-  m.register_action("window.ctrlEnter", "Sell part of a stack / receiving bag", InputCategory::Windows, [] { screens::sell_partial_focused(); screens::set_receiving_bag_focused(); }).bind(keys::Enter, true, false, false);
+  m.register_action("window.ctrlEnter", "Sell part of a stack", InputCategory::Windows, [] { screens::sell_partial_focused(); }).bind(keys::Enter, true, false, false);
+  // Delete on a bag item in the inventory: drop it on the ground (a soulbound / untradeable one asks to destroy it).
+  m.register_action("window.drop", "Drop item", InputCategory::Windows, [] { screens::drop_focused(); }).bind(0x81);
   m.register_action("assign.secondary", "Assign to right mouse", InputCategory::Windows, [] { screens::assign_focused(-1); }).bind(0x17, true, false, false);
-  // Delete on a bag item in the inventory: drop it on the ground at your feet (silent in the other windows).
-  m.register_action("window.drop", "Drop item", InputCategory::Windows, [] { screens::drop_focused_item(); }).bind(0x81);
   // Chat: Ctrl+Up / Ctrl+Down review the chat history in the world (src/chat.cpp; Up / Down do it while typing).
   // The box itself opens with Ctrl+Enter, the game's own chat key lifted below.
   m.register_action("chat.prev", "Previous chat message", InputCategory::InGame, [] { chat::review(-1); }).bind(keys::Up, true, false, false);
@@ -304,22 +304,14 @@ void init() {
       [](std::string_view t, bool interrupt) { speech::speak(t, interrupt); },
       {},  // hover sound: none yet
       [] { return g_screens.owns_keyboard(); },  // live: the navigator attaches from inside the screen tick
-      [] { return (int)hooks::frame(); }});
+      [] { return (int)hooks::frame(); },
+      [](const std::function<void()>& fn) { return speech::collect_lines(fn); }});
   Screen::set_host([](std::string_view s) { speech::speak(s, false); }, [](Screen* s) { if (g_nav) g_nav->screen_closed(s); });
   g_screens.set_navigator([](Screen* s) { if (g_nav) g_nav->attach(s); }, [] { if (g_nav) g_nav->ensure_focus(); });
   register_actions();
   hooks::set_game_key_filter([](int code, bool released, bool shift, bool ctrl) {
     Screen* s = g_screens.current();
-    if (!s || !s->passes_key(code)) return false;
-    // Shift+W/A/S/D move the free cursor (cursor.*), not the character: the press is ours. The RELEASE always
-    // passes: a W held before Shift went down is the game's own move, and swallowing its release would leave the
-    // exe's held byte set (the character runs on) -- a spurious up for a key the game never saw down is harmless.
-    if ((code == 0x11 || code == 0x1e || code == 0x1f || code == 0x20) && !released && shift) return false;
-    // Ctrl+<digit> is the mod's quickbar-read chord (read.slot1..10), never the game's -- the game binds
-    // single buttons only, so it never wants a modified digit. The passthrough is by code alone (modifier
-    // blind), so without this a real Ctrl+1 would ALSO activate the game's slot 1 you only meant to read.
-    if ((code >= 0x02 && code <= 0x0b) && ctrl) return false;
-    return true;
+    return s && s->passes_key(code, released, shift, ctrl);
   });
   g_screens.register_screen(screens::make_unsupported());
   g_screens.register_screen(screens::make_main_menu());
