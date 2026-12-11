@@ -1253,7 +1253,7 @@ CLAUDE.md "Traps and lessons"; the mechanism docs are `docs/*.md`.
   `tools/pdata.py` had another machine's path baked in; it now finds the dump relative to itself.
 
 ## 2026-10-06 -- the trade window (static RE + one read-only live peek; built, NOT run)
-- The user had a trade open with another player (LadyKrypto) and turned the dev server on from F1; read-only routes
+- The user had a trade open with another player and turned the dev server on from F1; read-only routes
   only (`/ingame`, `/peek`, `/obj`, `/loc`), no input, no reload. `/ingame`: Trade +0x29cc8 visible beside the
   inventory. GameEngine+0xe0 = TradeManager (`GetTradeManager`): +0x111 active, +0x114 partner (10797 = her id),
   my TradeState +0x10, hers +0x90; TradeState +0x8 InventorySack, +0x78 finalized, +0x7c gold (the exported accessors

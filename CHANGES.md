@@ -1,6 +1,5 @@
 # Unreleased
 
-- The multiplayer features (the Multiplayer screen, chat, `ctrl k` players, trading) now work with Grim Dawn 1.3.1.2, together with everything from release 0.7.0.
 - The Multiplayer screen now works. Choose Join Multiplayer or Host Multiplayer (`ctrl tab` switches between them), browse the list of games with the arrow keys, hear each game's players, difficulty, expansion, level range, password, hardcore, PvP, loot and ping, and press `enter` on a game to join it. The filters, your Steam friends list, the host settings and the character list are all there too.
   - Joining and hosting have not been tried yet; browsing, the filters, the host settings and switching tabs have.
 - The Multiplayer screen's tabs now work like the tabs in the game's windows: Join Multiplayer and Host Multiplayer sit on one row, and arrowing onto a tab opens it. Internet or LAN is now one choice called network, changed with `left` and `right`, at the top of each tab.
@@ -21,6 +20,7 @@
 - Fix: joining a multiplayer game no longer reads the Multiplayer screen and the control you were on just before "loading".
 - Fix: "That shrine is being used by another player" is now read, and so are the game's other messages of that kind: an NPC busy talking with another player, a chest or altar someone else is using, a shrine the host has already restored or that is locked, the experience you get back from your gravestone, messages from the server, and being removed from a party.
   - Not tried in the game yet; most of these need another player.
+
 # 0.7.0 (2026-11-19)
 
 - Works with Grim Dawn 1.3.1.2. The previous game version is no longer supported.
